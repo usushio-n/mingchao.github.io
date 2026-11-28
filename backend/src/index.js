@@ -5,7 +5,7 @@ const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a)));
 const unb64 = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0));
 const norm = s => String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 async function hash(s) { const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)); return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
-async function key(env) { const raw=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(env.CARD_ENCRYPTION_KEY||"")); return crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]); }
+async function key(env) { if(!env.CARD_ENCRYPTION_KEY || env.CARD_ENCRYPTION_KEY.length < 32) throw new Error("CARD_ENCRYPTION_KEY must be at least 32 characters"); const raw=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(env.CARD_ENCRYPTION_KEY)); return crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt","decrypt"]); }
 async function encrypt(s,env) { const iv=bytes(12), k=await key(env), c=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(s)); return b64(iv)+"."+b64(c); }
 async function decrypt(s,env) { const [iv,c]=s.split("."); const p=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(iv)},await key(env),unb64(c)); return new TextDecoder().decode(p); }
 function makeCode() { const alphabet="23456789ABCDEFGHJKLMNPQRSTUVWXYZ", r=bytes(16); let s=""; for(const x of r)s+=alphabet[x%alphabet.length]; return "MC26-"+s.slice(0,4)+"-"+s.slice(4,8)+"-"+s.slice(8,12)+"-"+s.slice(12); }
