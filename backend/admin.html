@@ -1,0 +1,16 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>共鸣档案 · 卡密管理</title>
+<style>body{font:15px system-ui;max-width:900px;margin:32px auto;padding:0 16px;color:#222}section{border:1px solid #ddd;border-radius:12px;padding:16px;margin:16px 0}input,button{font:inherit;padding:9px;margin:4px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f6f6;padding:12px;border-radius:8px}</style>
+<h1>卡密管理后台</h1><section><h2>连接</h2><input id="api" placeholder="Worker URL" size="55"><br><input id="token" type="password" placeholder="ADMIN_TOKEN" size="55"><button id="save">保存本次会话</button></section>
+<section><h2>生成库存卡密</h2><input id="count" type="number" min="1" max="1000" value="1000"><button id="gen">生成</button><button id="csv" disabled>下载 CSV</button><pre id="result">尚未生成</pre></section>
+<section><h2>库存统计</h2><button id="stats">刷新</button><pre id="statout">—</pre></section><section><h2>最近订单</h2><button id="orders">刷新</button><pre id="ordersout">—</pre></section>
+<script>
+const $=id=>document.getElementById(id);let cards=[];
+$("api").value=sessionStorage.mc_api||"";$("token").value=sessionStorage.mc_token||"";
+function cfg(){if(!$("api").value.trim()||!$("token").value.trim())throw Error("请填写 Worker URL 和管理员 Token");return {api:$("api").value.trim().replace(/\\/$/,""),token:$("token").value.trim()};}
+async function call(path,method="GET",body){const c=cfg(),r=await fetch(c.api+path,{method,headers:{"content-type":"application/json","authorization":"Bearer "+c.token},body:body?JSON.stringify(body):undefined}),d=await r.json();if(!r.ok)throw Error(d.error||r.status);return d;}
+$("save").onclick=()=>{try{cfg();sessionStorage.mc_api=$("api").value.trim();sessionStorage.mc_token=$("token").value.trim();alert("已保存到当前标签页会话");}catch(e){alert(e.message)}};
+$("gen").onclick=async()=>{try{const d=await call("/api/admin/generate","POST",{count:Number($("count").value)});cards=d.cards;$("result").textContent="生成 "+d.generated+" 张\\n"+cards.map(x=>x.code).join("\\n");$("csv").disabled=false;}catch(e){alert(e.message)}};
+$("csv").onclick=()=>{const a=document.createElement("a"),blob=new Blob(["code,status\\n"+cards.map(x=>x.code+","+x.status).join("\\n")],{type:"text/csv"});a.href=URL.createObjectURL(blob);a.download="mingchao-codes.csv";a.click();URL.revokeObjectURL(a.href);};
+$("stats").onclick=async()=>{try{$("statout").textContent=JSON.stringify(await call("/api/admin/stats"),null,2)}catch(e){alert(e.message)}};
+$("orders").onclick=async()=>{try{$("ordersout").textContent=JSON.stringify(await call("/api/admin/orders"),null,2)}catch(e){alert(e.message)}};
+</script></html>
