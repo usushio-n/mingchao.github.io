@@ -2,6 +2,8 @@ import { dimensions, drawQuestions, matchResonator, QUIZ_LENGTH, scoreAnswers, s
 import { drawRadar } from "./radar.js";
 import { resonators } from "./resonators.js";
 import { createVoicePlayer } from "./voice-player.js";
+import { activateLicense, verifyDeviceAccess } from "./device-client.js";
+import { LICENSE_API_BASE } from "./license-config.js";
 
 const element = (id) => document.getElementById(id);
 const form = element("quiz-form");
@@ -15,6 +17,10 @@ const portrait = element("portrait");
 const portraitError = element("portrait-error");
 const shareFallback = element("share-fallback");
 const shareStatus = element("share-status");
+const licenseForm = element("license-form");
+const licenseCode = element("license-code");
+const licenseStatus = element("license-status");
+const licenseSubmit = element("license-submit");
 const answers = Array(QUIZ_LENGTH).fill(null);
 let questions = [];
 let questionIndex = 0;
@@ -82,6 +88,34 @@ function renderTraits(scores) {
   drawRadar(element("radar-plot"), scaled);
 }
 
+function showLicenseGate(message = "") {
+  licenseStatus.textContent = message;
+  showScreen("license-gate", element("license-title"));
+  licenseCode.focus({ preventScroll: true });
+}
+
+async function unlockAndRender(code) {
+  if (!LICENSE_API_BASE || LICENSE_API_BASE.includes("REPLACE-WITH-YOUR-WORKER")) {
+    throw new Error("授权服务尚未部署，请稍后再试。");
+  }
+  await activateLicense(LICENSE_API_BASE, code);
+  renderResult();
+}
+
+async function ensureExistingDevice() {
+  if (!LICENSE_API_BASE || LICENSE_API_BASE.includes("REPLACE-WITH-YOUR-WORKER")) {
+    showLicenseGate("授权服务尚未配置。");
+    return;
+  }
+  try {
+    const allowed = await verifyDeviceAccess(LICENSE_API_BASE);
+    if (allowed) renderResult();
+    else showLicenseGate();
+  } catch (error) {
+    showLicenseGate(error.message === "device_not_activated" ? "" : "设备验证失败，请输入激活码或联系管理员重置设备。");
+  }
+}
+
 function renderResult() {
   const scores = scoreAnswers(questions, answers);
   const profile = matchResonator(scores, resonators);
@@ -119,11 +153,38 @@ form.addEventListener("change", (event) => {
 });
 
 previous.addEventListener("click", () => goToQuestion(questionIndex - 1));
-form.addEventListener("submit", (event) => {
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (answers[questionIndex] === null) return;
-  if (questionIndex === questions.length - 1) renderResult();
+  if (questionIndex === questions.length - 1) await ensureExistingDevice();
   else goToQuestion(questionIndex + 1);
+});
+
+licenseForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const code = licenseCode.value.trim();
+  if (!code) return;
+  licenseSubmit.disabled = true;
+  licenseStatus.textContent = "正在验证激活码并绑定当前设备……";
+  try {
+    await unlockAndRender(code);
+    licenseCode.value = "";
+  } catch (error) {
+    const messages = {
+      invalid_code: "激活码不存在，请检查输入。",
+      not_issued: "这张卡尚未发放，请联系店铺客服。",
+      bound_to_another_device: "这张卡已经绑定其他设备，请联系管理员。",
+      disabled: "这张卡已被停用，请联系店铺客服。",
+      out_of_stock: "当前库存不足，请联系店铺客服。"
+    };
+    licenseStatus.textContent = messages[error.message] || error.message || "验证失败，请稍后重试。";
+  } finally {
+    licenseSubmit.disabled = false;
+  }
+});
+
+element("license-back").addEventListener("click", () => {
+  showScreen("quiz", title);
 });
 
 portrait.addEventListener("load", () => {
