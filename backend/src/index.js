@@ -10,7 +10,7 @@ async function encrypt(s,env) { const iv=bytes(12), k=await key(env), c=await cr
 async function decrypt(s,env) { const [iv,c]=s.split("."); const p=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(iv)},await key(env),unb64(c)); return new TextDecoder().decode(p); }
 function makeCode() { const alphabet="23456789ABCDEFGHJKLMNPQRSTUVWXYZ", r=bytes(16); let s=""; for(const x of r)s+=alphabet[x%alphabet.length]; return "MC26-"+s.slice(0,4)+"-"+s.slice(4,8)+"-"+s.slice(8,12)+"-"+s.slice(12); }
 function eq(a,b) { if(!a||!b||a.length!==b.length)return false; let d=0; for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i); return d===0; }
-async function auth(req,env,name) { return eq((req.headers.get("authorization")||"").replace(/^Bearer\\s+/i,""),env[name]||""); }
+async function auth(req,env,name) { return eq((req.headers.get("authorization")||"").replace(/^Bearer\s+/i,""),env[name]||""); }
 function cors(env) { return { "access-control-allow-origin":env.ALLOWED_ORIGIN||"https://usushio-n.github.io","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"content-type,authorization","vary":"Origin" }; }
 function out(res,env) { const h=new Headers(res.headers); for(const [k,v] of Object.entries(cors(env)))h.set(k,v); return new Response(res.body,{status:res.status,headers:h}); }
 const validJwk = j => j&&j.kty==="EC"&&j.crv==="P-256"&&typeof j.x==="string"&&typeof j.y==="string"&&!j.d;
