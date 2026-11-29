@@ -1,0 +1,12 @@
+name = "mingchao-license-server"
+main = "src/index.js"
+compatibility_date = "2026-11-29"
+
+[vars]
+ALLOWED_ORIGIN = "https://usushio-n.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mingchao-license"
+database_id = "c2d78386-b54b-47aa-9212-68d0eab4e90f"
+migrations_dir = "migrations"

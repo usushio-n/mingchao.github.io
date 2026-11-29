@@ -443,3 +443,31 @@ progress::-moz-progress-bar { background: var(--gold); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+
+/* License activation gate */
+.license-gate { width: min(100%, 39rem); margin-inline: auto; }
+.license-card {
+  position: relative;
+  padding: clamp(1.35rem, 5vw, 2.8rem);
+  border: 1px solid var(--line);
+  background: linear-gradient(138deg, #242936, var(--panel) 68%);
+}
+.license-card h2 { margin-top: .85rem; font: 750 clamp(1.7rem, 5vw, 2.5rem)/1.25 var(--serif); }
+.license-card > p:not(.eyebrow):not(.status) { margin-top: .8rem; color: var(--muted); line-height: 1.8; }
+.license-card form { display: grid; gap: .65rem; margin-top: 1.3rem; }
+.license-card label { color: var(--gold); font-size: .86rem; font-weight: 650; }
+.license-card input {
+  width: 100%;
+  min-height: 3.2rem;
+  padding: .7rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--text);
+  background: #111620;
+  font: .95rem var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.license-card input:focus { border-color: var(--gold); outline: 1px solid var(--gold); }
+.license-card form .button { justify-self: start; margin-top: .3rem; }

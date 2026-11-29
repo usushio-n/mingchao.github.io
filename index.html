@@ -75,6 +75,21 @@
       </form>
     </section>
 
+    <section class="license-gate" id="license-gate" aria-labelledby="license-title" hidden>
+      <div class="license-card">
+        <p class="eyebrow">完整结果解锁</p>
+        <h2 id="license-title" tabindex="-1">你的共鸣档案已生成</h2>
+        <p>输入购买后获得的激活码，即可在当前浏览器设备查看完整角色结果。激活后请勿清除本站点数据。</p>
+        <form id="license-form">
+          <label for="license-code">激活码</label>
+          <input id="license-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="MC26-XXXX-XXXX-XXXX-XXXX" required>
+          <button class="button button-primary" id="license-submit" type="submit">验证并解锁 <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="status" id="license-status" role="status" aria-live="polite"></p>
+        <button class="button button-quiet" id="license-back" type="button">返回检查答案</button>
+      </div>
+    </section>
+
     <section class="result" id="result" aria-labelledby="result-title" hidden>
       <article class="result-card">
         <div class="result-copy">

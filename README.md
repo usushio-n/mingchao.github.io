@@ -36,3 +36,22 @@ npx --yes http-server . -a 127.0.0.1 -p 8000 -c-1
 项目原创代码采用 [MIT License](./LICENSE)。《鸣潮》游戏名称、角色、立绘与语音的权利归库洛游戏及相关权利人所有。游戏素材独立于项目代码许可。
 
 提交说明采用 [Conventional Commits](https://www.conventionalcommits.org/zh-hans/v1.0.0/)。
+
+
+## 激活码与设备授权（开发分支）
+
+此分支新增独立的 Cloudflare Workers + D1 授权服务：
+
+- `backend/`：Workers API、D1 migration、部署说明与管理员页面。
+- `device-client.js`：浏览器设备密钥和 challenge-response 验证。
+- `license-config.js`：公开 API 地址配置占位符，部署 Worker 后再替换。
+- 测试答题和计分仍在浏览器运行；提交最后一题后，必须输入有效卡密才能展示完整结果。
+- 首次激活将卡密绑定到当前浏览器配置文件。浏览器清除站点数据、换浏览器或设备后，可能需要管理员重置绑定。
+
+### 部署前注意
+
+1. 先部署 `backend/` 中的 Worker 和 D1，设置 `ADMIN_TOKEN`、`ORDER_WEBHOOK_SECRET`、`CARD_ENCRYPTION_KEY` 三个 Worker secrets。
+2. 将 `license-config.js` 中的占位 API 地址改为实际 Worker 地址。
+3. `backend/admin.html` 是管理员界面，不要把管理员 Token 写入仓库或公开代码。
+4. `/api/channel/orders/paid` 是可信渠道内部接口，不等于小红书官方 webhook。小红书自动发货需要另行完成店铺类目审核、平台授权和官方履约 API 适配。
+5. 本功能尚未完成真实线上 D1/Worker 集成测试；不要先生成正式销售卡密。

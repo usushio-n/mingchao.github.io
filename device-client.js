@@ -1,0 +1,9 @@
+const DB_NAME="mingchao-license-device", STORE="keys", KEY="device-p256";
+function openDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+async function readPair(){const db=await openDb();return new Promise((resolve,reject)=>{const r=db.transaction(STORE,"readonly").objectStore(STORE).get(KEY);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);});}
+async function writePair(pair){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put(pair,KEY);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
+async function pair(){let p=await readPair();if(p)return p;p=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},false,["sign","verify"]);await writePair(p);return p;}
+async function pubJwk(p){return crypto.subtle.exportKey("jwk",p.publicKey);}
+async function post(base,path,body){const r=await fetch(base+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||"请求失败");e.status=r.status;throw e;}return d;}
+export async function activateLicense(base,code){const p=await pair();return post(base,"/api/redeem",{code,publicKeyJwk:await pubJwk(p)});}
+export async function verifyDeviceAccess(base){const p=await readPair();if(!p)return false;const publicKeyJwk=await pubJwk(p);const ch=await post(base,"/api/device/challenge",{publicKeyJwk});const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},p.privateKey,new TextEncoder().encode(ch.nonce));const signature=btoa(String.fromCharCode(...new Uint8Array(sig)));await post(base,"/api/device/verify",{challengeId:ch.challengeId,signature});return true;}
